@@ -1,0 +1,103 @@
+groups:
+  - name: research_api_alerts
+    interval: 30s
+    rules:
+      # High error rate
+      - alert: HighErrorRate
+        expr: rate(api_errors_total[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ $value | humanizePercentage }} over last 5 minutes"
+
+      # LLM unavailable
+      - alert: LLMUnavailable
+        expr: circuit_breaker_state{service="ollama"} == 1
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "LLM service is unavailable"
+          description: "Ollama circuit breaker is OPEN"
+
+      # High latency
+      - alert: HighLatency
+        expr: histogram_quantile(0.95, api_request_duration_seconds) > 5
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High API latency detected"
+          description: "P95 latency is {{ $value }}s"
+
+      # Database connection pool exhausted
+      - alert: DBConnectionPoolExhausted
+        expr: db_active_connections / db_connection_pool_size > 0.9
+        for: 2m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Database connection pool nearly exhausted"
+          description: "{{ $value | humanizePercentage }} of connections in use"
+
+      # Cache hit rate too low
+      - alert: LowCacheHitRate
+        expr: rate(cache_hits_total[5m]) / (rate(cache_hits_total[5m]) + rate(cache_misses_total[5m])) < 0.5
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Low cache hit rate"
+          description: "Cache hit rate is {{ $value | humanizePercentage }}"
+
+      # Rate limit violations
+      - alert: HighRateLimitViolations
+        expr: rate(rate_limit_exceeded_total[5m]) > 10
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High rate limit violations"
+          description: "{{ $value }} violations per second"
+
+      # Research task failures
+      - alert: HighResearchTaskFailureRate
+        expr: rate(research_tasks_total{status="failed"}[5m]) / rate(research_tasks_total[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High research task failure rate"
+          description: "{{ $value | humanizePercentage }} of tasks are failing"
+
+      # LLM response time too high
+      - alert: HighLLMResponseTime
+        expr: histogram_quantile(0.95, llm_call_duration_seconds) > 30
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High LLM response time"
+          description: "P95 LLM response time is {{ $value }}s"
+
+      # Active research tasks stuck
+      - alert: StuckResearchTasks
+        expr: active_research_tasks > 10
+        for: 30m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Too many active research tasks"
+          description: "{{ $value }} tasks have been running for over 30 minutes"
+
+      # Redis memory usage high
+      - alert: HighRedisMemoryUsage
+        expr: redis_memory_used_bytes / redis_memory_max_bytes > 0.9
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis memory usage is high"
+          description: "{{ $value | humanizePercentage }} of Redis memory in use"
